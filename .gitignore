@@ -1,2 +1,13 @@
 models/
 .idea/
+
+# third-party binaries (whisper.cpp etc.), downloaded locally
+tools/
+
+# build output
+/bin/
+*.exe
+
+# benchmark/coverage artifacts
+*.out
+bench-*.txt

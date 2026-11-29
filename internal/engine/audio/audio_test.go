@@ -3,6 +3,7 @@ package audio
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -10,27 +11,36 @@ import (
 	"time"
 )
 
-func requireFFmpeg(t *testing.T) {
-	t.Helper()
+func requireFFmpeg(t *testing.T) { t.Helper(); requireFFmpegTB(t) }
+
+func requireFFmpegTB(tb testing.TB) {
+	tb.Helper()
 	for _, bin := range []string{FFmpegPath, FFprobePath} {
 		if _, err := exec.LookPath(bin); err != nil {
-			t.Skipf("%s not on PATH", bin)
+			tb.Skipf("%s not on PATH", bin)
 		}
 	}
 }
 
-// makeVideo generates a short test clip with ffmpeg's built-in sources.
+// makeVideo generates a 2s test clip with ffmpeg's built-in sources.
 func makeVideo(t *testing.T, withAudio bool) string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "clip.test.mp4")
+	return makeClip(t, withAudio, 2)
+}
+
+// makeClip generates a test clip of the given length (44.1 kHz stereo audio).
+func makeClip(tb testing.TB, withAudio bool, seconds int) string {
+	tb.Helper()
+	path := filepath.Join(tb.TempDir(), "clip.test.mp4")
 	args := []string{"-hide_banner", "-loglevel", "error", "-y",
-		"-f", "lavfi", "-i", "color=c=black:s=64x64:d=2"}
+		"-f", "lavfi", "-i", fmt.Sprintf("color=c=black:s=64x64:r=5:d=%d", seconds)}
 	if withAudio {
-		args = append(args, "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=44100:duration=2", "-ac", "2")
+		args = append(args, "-f", "lavfi", "-i",
+			fmt.Sprintf("sine=frequency=440:sample_rate=44100:duration=%d", seconds), "-ac", "2")
 	}
 	args = append(args, "-shortest", path)
 	if out, err := exec.Command(FFmpegPath, args...).CombinedOutput(); err != nil {
-		t.Fatalf("making test video: %v: %s", err, out)
+		tb.Fatalf("making test video: %v: %s", err, out)
 	}
 	return path
 }
